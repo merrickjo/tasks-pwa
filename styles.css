@@ -3088,3 +3088,60 @@ body.journal-active .bottom-scrim {
 .project-head .area-name { white-space: normal; }
 .project-head .project-next { font-size: 13px; font-weight: 400; opacity: .8; white-space: normal; margin-top: 2px; text-transform: none; letter-spacing: 0; }
 .tag.project-tag { text-transform: none; letter-spacing: .01em; }
+
+/* ===================================================================
+   4.9.7 — Narrowkind "Iron & Patina" (Design System, Nov 2026) for the
+   light and dark modes. Supersedes the cream/coral/charcoal values above;
+   e-ink is untouched. One ground per mode; hairlines are the only divider.
+   =================================================================== */
+:root[data-theme="light"], :root[data-theme="dark"] {
+  --iron:#232C2D; --limestone:#F0EDE4; --patina:#4D665D; --brass:#B49B69; --oxblood:#753F44;
+  --nk-cream:var(--limestone); --nk-charcoal:var(--iron); --nk-teal:var(--patina);
+  --nk-red:var(--oxblood); --nk-burnt-coral:var(--oxblood); --nk-tan:var(--brass);
+}
+:root[data-theme="light"] {
+  --bg:var(--limestone); --ink:var(--iron); --ink-rgb:35,44,45;
+  --ink-soft:rgba(35,44,45,.72); --border:rgba(35,44,45,.18);
+  --accent:var(--patina); --nk-coral:var(--patina); --scrim:rgba(35,44,45,.5);
+  --dm-intake:var(--patina); --dm-synthesis:var(--iron); --dm-exercise:var(--oxblood);
+  --dm-scripture:var(--brass); --dm-family:var(--oxblood);
+}
+:root[data-theme="dark"] {
+  --bg:var(--iron); --ink:var(--limestone); --ink-rgb:240,237,228;
+  --ink-soft:rgba(240,237,228,.68); --border:rgba(240,237,228,.25);
+  --accent:var(--brass); --nk-coral:var(--brass); --scrim:rgba(0,0,0,.55);
+  --dm-intake:var(--brass); --dm-synthesis:var(--limestone); --dm-exercise:var(--brass);
+  --dm-scripture:var(--limestone); --dm-family:var(--brass);
+}
+:root[data-theme="light"], :root[data-theme="dark"] {
+  --surface:var(--bg); --bg-subtle:rgba(var(--ink-rgb),.06); --label-tan:var(--accent);
+  --green:var(--accent); --amber:var(--ink-soft); --overdue:var(--oxblood); --on-accent:var(--limestone);
+  --area-church:var(--ink-soft); --area-blibli:var(--ink-soft); --area-fitness:var(--ink-soft);
+  --area-family:var(--ink-soft); --area-personal:var(--ink-soft);
+}
+:root:is([data-theme="light"],[data-theme="dark"]) body,
+html:is([data-theme="light"],[data-theme="dark"]) { background:var(--bg); }
+:root:is([data-theme="light"],[data-theme="dark"]) .banner { background:var(--bg); }
+:root:is([data-theme="light"],[data-theme="dark"]) .section-label { color:var(--accent); }
+/* overdue is a filled tag: Oxblood text would fail on Iron */
+:root:is([data-theme="light"],[data-theme="dark"]) .tag.due-overdue { background:var(--oxblood); border-color:var(--oxblood); color:var(--limestone); }
+:root:is([data-theme="light"],[data-theme="dark"]) .tag.p1 { color:var(--ink); border-color:var(--ink); font-weight:700; }
+:root:is([data-theme="light"],[data-theme="dark"]) .capture #new-add,
+:root:is([data-theme="light"],[data-theme="dark"]) .edit-btn-save { background:var(--patina); color:var(--limestone); }
+:root:is([data-theme="light"],[data-theme="dark"]) .cc-overlay-panel { background:var(--bg); color:var(--ink); border:1px solid var(--border); }
+:root:is([data-theme="light"],[data-theme="dark"]) .cc-overlay-cancel { background:transparent; color:var(--ink); border:1px solid var(--border); }
+/* nav sits on the same ground: no black pill, no inversion */
+html[data-theme="light"] .tabbar.gn, html[data-theme="dark"] .tabbar.gn,
+html[data-theme="light"] body.concursus-active .tabbar.gn, html[data-theme="dark"] body.concursus-active .tabbar.gn {
+  --gn-bg:var(--bg); --gn-fg:var(--ink); --gn-border:var(--border);
+  --gn-active-bg:var(--bg); --gn-active-fg:var(--accent); --gn-active-rule:var(--accent);
+}
+@media (min-width:900px) {
+  html[data-theme="light"] .tabbar.gn, html[data-theme="dark"] .tabbar.gn {
+    --gn-active-bg:var(--bg-subtle) !important; --gn-active-fg:var(--accent) !important;
+  }
+}
+html[data-theme="light"] body.concursus-active .bottom-scrim, html[data-theme="dark"] body.concursus-active .bottom-scrim { background:var(--bg); }
+/* Oxblood text fails on Iron: in dark, late marks stay bold in Limestone */
+html[data-theme="dark"] .cal-cell.overdue .cal-marks, html[data-theme="dark"] .cal-task.overdue .cal-sig,
+html[data-theme="dark"] .cal-cell.overdue .cal-line-sig, html[data-theme="dark"] .edit-sheet-msg.error { color:var(--limestone); }

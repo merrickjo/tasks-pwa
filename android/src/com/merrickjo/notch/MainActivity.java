@@ -58,7 +58,7 @@ public class MainActivity extends Activity implements BigmeInk.Sink {
         s.setTextZoom(100);               // the layout is measured; don't let system font scale break it
         s.setMediaPlaybackRequiresUserGesture(true);
         s.setSupportZoom(false);
-        s.setUserAgentString(s.getUserAgentString() + " NotchAndroid/1.2");
+        s.setUserAgentString(s.getUserAgentString() + " NotchAndroid/1.3");
         CookieManager.getInstance().setAcceptCookie(true);
 
         web.setWebChromeClient(new WebChromeClient());
@@ -125,6 +125,20 @@ public class MainActivity extends Activity implements BigmeInk.Sink {
             return ink.available() ? "bigme" : "none";
         }
         @JavascriptInterface public String status() { return ink.status(); }
+        // 1.3 — the page paints the system bars to match its theme.
+        @JavascriptInterface public void bars(final String hex, final boolean dark) {
+            web.post(() -> {
+                final int c;
+                try { c = android.graphics.Color.parseColor(hex); }
+                catch (IllegalArgumentException e) { return; }
+                Window w = getWindow();
+                w.setStatusBarColor(c);
+                w.setNavigationBarColor(c);
+                w.getDecorView().setSystemUiVisibility(dark ? 0
+                    : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+                web.setBackgroundColor(c);
+            });
+        }
         @JavascriptInterface public void start(final int l, final int t, final int r, final int b, final float w) {
             web.post(() -> {
                 boolean ok = ink.start(web, l, t, r, b, w);

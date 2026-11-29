@@ -9,7 +9,7 @@
 // return [] for both, which rendered a connection error over a real "No
 // open tasks" state. One-time fallback reads the old bare-array key.
 // 4.3.3 — shown on the date line so "which version am I on?" is answerable at a glance.
-const APP_BUILD = "v4.9.6";
+const APP_BUILD = "v4.9.7";
 const CACHE_KEY = "tasks-cache-v2";
 const LEGACY_CACHE_KEY = "tasks-cache-v1";
 const CFG_KEY = "tasks-cfg-v1";
@@ -35,7 +35,7 @@ const THEME_KEY = "tasks-theme-v1";
 // other devices still parse and still win over the default.
 const THEMES = ["eink", "light", "dark"];
 const DEFAULT_THEME = "eink";
-const THEME_COLOR = { eink: "#FFFFFF", light: "#F5F1E8", dark: "#2C2C2C" };
+const THEME_COLOR = { eink: "#FFFFFF", light: "#F0EDE4", dark: "#232C2D" };
 function effectiveTheme() { return savedTheme() || DEFAULT_THEME; }
 function savedTheme() {
   try {
@@ -54,6 +54,8 @@ function applyTheme() {
   // the token block (--nk-cream / --nk-charcoal) — markup can't read CSS
   // variables, so they're pinned here by reference.
   const modeColor = THEME_COLOR[eff];
+  // Android shell (APK 1.3+): paint the status and navigation bars to match.
+  if (window.NotchInk && window.NotchInk.bars) window.NotchInk.bars(modeColor, eff === "dark");
   ["meta-theme-light", "meta-theme-dark"].forEach((id) => {
     const m = document.getElementById(id);
     if (m) m.setAttribute("content", modeColor);
