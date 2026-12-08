@@ -9,7 +9,7 @@
 // return [] for both, which rendered a connection error over a real "No
 // open tasks" state. One-time fallback reads the old bare-array key.
 // 4.3.3 — shown on the date line so "which version am I on?" is answerable at a glance.
-const APP_BUILD = "v4.9.7";
+const APP_BUILD = "v4.9.8";
 const CACHE_KEY = "tasks-cache-v2";
 const LEGACY_CACHE_KEY = "tasks-cache-v1";
 const CFG_KEY = "tasks-cfg-v1";
@@ -121,25 +121,62 @@ function api(path) {
   return cfg.url.replace(/\/$/, "") + path;
 }
 
+// 4.9.8: every call gets a deadline. A Worker that accepts the connection
+// but never answers used to leave fetch() pending forever, and anything
+// awaiting it (a completed row's fade, a save) stuck mid-way.
+const API_TIMEOUT_MS = 15000;
 async function apiFetch(path, opts = {}) {
   const cfg = getConfig();
-  const res = await fetch(api(path), {
-    ...opts,
-    headers: {
-      "content-type": "application/json",
-      "x-app-key": cfg.key,
-      ...(opts.headers || {}),
-    },
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => null);
-    throw Object.assign(new Error("request failed: " + res.status), { detail: body?.error, code: body?.code });
+  const controller = opts.signal ? null : new AbortController();
+  const timer = controller ? setTimeout(() => controller.abort(), API_TIMEOUT_MS) : null;
+  let res;
+  try {
+    res = await fetch(api(path), {
+      ...opts,
+      signal: opts.signal || controller.signal,
+      headers: {
+        "content-type": "application/json",
+        "x-app-key": cfg.key,
+        ...(opts.headers || {}),
+      },
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      throw Object.assign(new Error("request failed: " + res.status), { status: res.status, detail: body?.error, code: body?.code });
+    }
+    return await res.json();
+  } finally {
+    if (timer) clearTimeout(timer);
   }
-  return res.json();
 }
+
+// 4.9.8: one short reason for a failed sync, shown next to the stale-data
+// stamp so "Retry" says why instead of only that it failed.
+function syncFailureReason(e) {
+  if (!e) return "";
+  if (e.name === "AbortError") return "server timed out";
+  if (e.status === 401 || e.status === 403) return KEY_REJECTED + " (" + e.status + ")";
+  if (e.status === 404) return "Worker URL not found (404)";
+  if (e.status >= 500) return "server error " + e.status;
+  if (e.status) return "error " + e.status;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return "offline";
+  return "can't reach the Worker";
+}
+const KEY_REJECTED = "app key rejected";
+let lastSyncFailure = "";
+// Ids whose "Done" PATCH is in flight; render() leaves them out.
+const completing = new Set();
 
 // --- setup flow ---
 function showSetup() {
+  // 4.9.8: reopened from "Reconnect", so prefill what's saved.
+  const cfg = getConfig();
+  if (cfg) {
+    document.getElementById("cfg-url").value = cfg.url || "";
+    document.getElementById("cfg-key").value = "";
+  }
+  document.getElementById("tabbar").style.display = "none";
+  document.getElementById("bottom-scrim").style.display = "none";
   document.getElementById("setup").style.display = "block";
   document.getElementById("app").style.display = "none";
 }
@@ -173,7 +210,9 @@ document.getElementById("cfg-save").addEventListener("click", () => {
   const url = document.getElementById("cfg-url").value.trim();
   const key = document.getElementById("cfg-key").value.trim();
   if (!url || !key) return;
+  const reconnecting = !!getConfig();
   setConfig({ url, key });
+  if (reconnecting) { location.reload(); return; } // clean boot on the new key
   showApp();
   boot();
   initTabRouter();
@@ -379,6 +418,7 @@ function applyAutoView(all) {
 
 // --- view chips ---
 function renderChips(allTasks) {
+  if (completing.size) allTasks = allTasks.filter((t) => !completing.has(t.id));
   const wrap = document.getElementById("view-chips");
   wrap.innerHTML = "";
   VIEWS.forEach((v) => {
@@ -526,6 +566,10 @@ function setCollapsed(map) { localStorage.setItem(COLLAPSE_KEY, JSON.stringify(m
 function render(allTasks) {
   // 4.8: the desktop Today pane lists tasks due today — keep it current.
   if (typeof NOTCH_JOURNAL !== "undefined") NOTCH_JOURNAL.todaySoon();
+  // 4.9.8: a task being completed leaves the list at once, so its row
+  // never sits there as an invisible, full-height gap while the PATCH
+  // is in flight. It comes back only if the server refuses it.
+  if (completing.size) allTasks = allTasks.filter((t) => !completing.has(t.id));
   const view = getView(activeView);
   const tasks = viewTasks(allTasks, view.id);
   const list = document.getElementById("list");
@@ -1190,35 +1234,51 @@ function renderRow(task, opts = {}) {
 }
 
 // --- actions ---
+// 4.9.8: the list closes up as soon as the row has faded, without waiting
+// for the server. Completion used to reflow only after the PATCH came back,
+// so on a slow or unreachable Worker each ticked task left a blank,
+// row-height band (opacity 0, still in the layout) until a reload.
+function rerenderTasks(withFlip) {
+  const all = sortTasks(getCache());
+  renderChips(all);
+  const prev = withFlip ? captureRects() : null;
+  render(all);
+  if (prev) playFlip(prev);
+}
+
 async function completeTask(task, rowEl, checkEl) {
+  if (completing.has(task.id)) return;
+  completing.add(task.id);
   checkEl.classList.add("checking");
   rowEl.classList.add("done");
+  // 3.2: wait out the check-fill + row fade (token-driven), then FLIP
+  // the reflow — remaining rows glide into place instead of jumping.
+  let faded = false;
+  const fade = new Promise((resolve) => setTimeout(() => {
+    faded = true;
+    if (completing.has(task.id)) rerenderTasks(true);
+    resolve();
+  }, motionMs("--dur-max") + 10));
   try {
     await apiFetch(`/api/tasks/${task.id}`, {
       method: "PATCH",
       body: JSON.stringify({ status: "Done" }),
     });
-    // BUG-02: wait for the fade-out, then run the exact same
-    // cache-update + full-render path addTask() already uses — completing
-    // a task used to call renderChips() but never render(), so header
-    // counts, date sections, and empty state all went stale (worst case:
-    // completing the last task in a view left its section header floating
-    // over nothing).
-    // 3.2: wait out the check-fill + row fade (token-driven), then FLIP
-    // the reflow — remaining rows glide into place instead of jumping.
-    setTimeout(() => {
-      const cached = getCache().filter((t) => t.id !== task.id);
-      setCache(cached);
-      const all = sortTasks(cached);
-      renderChips(all);
-      const prev = captureRects();
-      render(all);
-      playFlip(prev);
-    }, motionMs("--dur-max") + 10);
+    await fade;
+    // BUG-02: same cache-update + full-render path addTask() uses, so
+    // counts, date sections and the empty state stay current.
+    setCache(getCache().filter((t) => t.id !== task.id));
+    completing.delete(task.id);
+    rerenderTasks(false);
   } catch (e) {
-    checkEl.classList.remove("checking");
-    rowEl.classList.remove("done");
-    alert("Couldn't reach the server — try again when back online.");
+    completing.delete(task.id);
+    if (faded) {
+      rerenderTasks(true); // the task comes back where it was
+    } else {
+      checkEl.classList.remove("checking");
+      rowEl.classList.remove("done");
+    }
+    alert("Couldn't mark it done (" + syncFailureReason(e) + "). Try again when the server is back.");
   }
 }
 
@@ -1652,16 +1712,22 @@ function renderTaskSyncStatus(state) {
   const day = Number.isNaN(date.getTime()) ? "" : localISO(date);
   const stamp = day ? (day === todayISO() ? "" :
     shortDateLabel(day, date.getFullYear() !== new Date().getFullYear()) + ", ") + hhmm(date) : "";
-  const message = state === "success" ? "Synced at " + stamp :
+  let message = state === "success" ? "Synced at " + stamp :
     stamp ? "Showing tasks from " + stamp :
     showCached ? "Showing cached tasks · sync time unknown" :
     state === "failed" ? "Couldn't sync tasks" : "Checking tasks…";
+  const reason = state === "failed" && lastSyncFailure ? " · " + lastSyncFailure : "";
+  message += reason;
   if (status.textContent !== message) status.textContent = message;
   const button = document.getElementById("tasks-refresh");
   if (button) {
     const retry = state === "failed";
-    button.textContent = retry ? "Retry" : "Refresh";
-    button.setAttribute("aria-label", retry ? "Retry task sync" : "Refresh tasks");
+    // 4.9.8: a rejected key can't be fixed by retrying, and setup was
+    // unreachable once connected. Offer it right where the failure shows.
+    const reconnect = retry && lastSyncFailure.startsWith(KEY_REJECTED);
+    button.dataset.action = reconnect ? "reconnect" : "refresh";
+    button.textContent = reconnect ? "Reconnect" : retry ? "Retry" : "Refresh";
+    button.setAttribute("aria-label", reconnect ? "Re-enter Worker URL and app key" : retry ? "Retry task sync" : "Refresh tasks");
   }
 }
 
@@ -1686,6 +1752,7 @@ async function fetchTasks() {
     const fetchedAt = new Date().toISOString();
     if (unchanged) setCacheEntry({ ...cached, fetchedAt });
     else setCache(tasks, fetchedAt);
+    lastSyncFailure = "";
     renderTaskSyncStatus("success");
     if (unchanged) return true;
     const all = sortTasks(tasks);
@@ -1702,6 +1769,7 @@ async function fetchTasks() {
     }
     return true;
   } catch (e) {
+    lastSyncFailure = syncFailureReason(e);
     renderTaskSyncStatus("failed");
     if (!hasCacheMetadata()) {
       // Phase 3 req 11 -- CONCURSUS is pure localStorage and works fully
@@ -1726,6 +1794,7 @@ async function fetchTasks() {
 
 document.getElementById("tasks-refresh")?.addEventListener("click", async (event) => {
   const button = event.currentTarget;
+  if (button.dataset.action === "reconnect") { showSetup(); return; }
   button.disabled = true;
   button.setAttribute("aria-busy", "true");
   try {
