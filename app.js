@@ -155,19 +155,28 @@ async function apiFetch(path, opts = {}) {
 function syncFailureReason(e) {
   if (!e) return "";
   if (e.name === "AbortError") return "server timed out";
-  if (e.status === 401 || e.status === 403) return "app key rejected (" + e.status + ")";
+  if (e.status === 401 || e.status === 403) return KEY_REJECTED + " (" + e.status + ")";
   if (e.status === 404) return "Worker URL not found (404)";
   if (e.status >= 500) return "server error " + e.status;
   if (e.status) return "error " + e.status;
   if (typeof navigator !== "undefined" && navigator.onLine === false) return "offline";
   return "can't reach the Worker";
 }
+const KEY_REJECTED = "app key rejected";
 let lastSyncFailure = "";
 // Ids whose "Done" PATCH is in flight; render() leaves them out.
 const completing = new Set();
 
 // --- setup flow ---
 function showSetup() {
+  // 4.9.8: reopened from "Reconnect", so prefill what's saved.
+  const cfg = getConfig();
+  if (cfg) {
+    document.getElementById("cfg-url").value = cfg.url || "";
+    document.getElementById("cfg-key").value = "";
+  }
+  document.getElementById("tabbar").style.display = "none";
+  document.getElementById("bottom-scrim").style.display = "none";
   document.getElementById("setup").style.display = "block";
   document.getElementById("app").style.display = "none";
 }
@@ -201,7 +210,9 @@ document.getElementById("cfg-save").addEventListener("click", () => {
   const url = document.getElementById("cfg-url").value.trim();
   const key = document.getElementById("cfg-key").value.trim();
   if (!url || !key) return;
+  const reconnecting = !!getConfig();
   setConfig({ url, key });
+  if (reconnecting) { location.reload(); return; } // clean boot on the new key
   showApp();
   boot();
   initTabRouter();
@@ -1711,8 +1722,12 @@ function renderTaskSyncStatus(state) {
   const button = document.getElementById("tasks-refresh");
   if (button) {
     const retry = state === "failed";
-    button.textContent = retry ? "Retry" : "Refresh";
-    button.setAttribute("aria-label", retry ? "Retry task sync" : "Refresh tasks");
+    // 4.9.8: a rejected key can't be fixed by retrying, and setup was
+    // unreachable once connected. Offer it right where the failure shows.
+    const reconnect = retry && lastSyncFailure.startsWith(KEY_REJECTED);
+    button.dataset.action = reconnect ? "reconnect" : "refresh";
+    button.textContent = reconnect ? "Reconnect" : retry ? "Retry" : "Refresh";
+    button.setAttribute("aria-label", reconnect ? "Re-enter Worker URL and app key" : retry ? "Retry task sync" : "Refresh tasks");
   }
 }
 
@@ -1737,6 +1752,7 @@ async function fetchTasks() {
     const fetchedAt = new Date().toISOString();
     if (unchanged) setCacheEntry({ ...cached, fetchedAt });
     else setCache(tasks, fetchedAt);
+    lastSyncFailure = "";
     renderTaskSyncStatus("success");
     if (unchanged) return true;
     const all = sortTasks(tasks);
@@ -1778,6 +1794,7 @@ async function fetchTasks() {
 
 document.getElementById("tasks-refresh")?.addEventListener("click", async (event) => {
   const button = event.currentTarget;
+  if (button.dataset.action === "reconnect") { showSetup(); return; }
   button.disabled = true;
   button.setAttribute("aria-busy", "true");
   try {
