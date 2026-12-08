@@ -239,7 +239,8 @@
 // v60 -> v61: manual task refresh (4.9.5).
 // v61 -> v62: last successful task sync time (4.9.6).
 // v62 -> v63: Narrowkind Iron & Patina light and dark themes (4.9.7).
-const CACHE_NAME = "tasks-shell-v63";
+// v63 -> v64: completed tasks close their gap at once; sync failures say why (4.9.8).
+const CACHE_NAME = "tasks-shell-v64";
 const SHELL = [
   "./",
   "./index.html",
