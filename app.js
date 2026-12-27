@@ -9,7 +9,7 @@
 // return [] for both, which rendered a connection error over a real "No
 // open tasks" state. One-time fallback reads the old bare-array key.
 // 4.3.3 — shown on the date line so "which version am I on?" is answerable at a glance.
-const APP_BUILD = "v4.9.9";
+const APP_BUILD = "v4.10.0";
 const CACHE_KEY = "tasks-cache-v2";
 const LEGACY_CACHE_KEY = "tasks-cache-v1";
 const CFG_KEY = "tasks-cfg-v1";
@@ -600,6 +600,9 @@ function render(allTasks) {
   // as CONCURSUS: independent of the Tasks view, renders above it, no-op
   // when there's nothing today.
   renderAgendaGroup(list);
+  // 4.10: the Hebrew plan's row (hebrew.js). Same rule: above the task
+  // groups, independent of the view, no-op on Sundays and outside the plan.
+  if (typeof renderHebrewGroup === "function") renderHebrewGroup(list);
 
   if (!tasks.length) {
     const empty = document.createElement("div");

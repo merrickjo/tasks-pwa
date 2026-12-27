@@ -241,12 +241,15 @@
 // v62 -> v63: Narrowkind Iron & Patina light and dark themes (4.9.7).
 // v63 -> v64: completed tasks close their gap at once; sync failures say why (4.9.8).
 // v64 -> v65: adding a task says why it failed (4.9.9).
-const CACHE_NAME = "tasks-shell-v65";
+// v65 -> v66: 4.10 Hebrew row. New file hebrew.js in SHELL; changed app.js,
+// index.html. Real bump.
+const CACHE_NAME = "tasks-shell-v66";
 const SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./carpe-kit.css",
+  "./hebrew.js",
   "./app.js",
   "./concursus.js",
   "./calendar.js",
