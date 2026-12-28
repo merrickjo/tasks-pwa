@@ -1,7 +1,8 @@
 // 4.10 — HEBREW · TODAY. The 26-week Biblical Hebrew plan (week 1 starts
 // Mon 4 Jan 2027, checkpoint 6 on Sat 3 Jul 2027). One row in Tasks, above
 // the task groups, Monday to Saturday: this week's grammar unit and reading,
-// with a check for "studied today". Sundays and dates outside the plan show
+// with a check for "studied today". From week 17 Tuesdays and Thursdays
+// read the Hebrew New Testament. Sundays and dates outside the plan show
 // nothing. Done days live in this device's localStorage only (no Worker,
 // no vault): the row is a nudge, the tracker workbook is the record.
 // Same week data as Nexus's Hebrew row; keep the two in step.
@@ -33,18 +34,21 @@
     ["Review: participles in narrative", "Genesis 37", "864"],
     ["Review: hollow and III-he verbs", "Genesis 39–40", "912"],
     ["Review: construct chains and suffixes", "Genesis 41", "960"],
-    ["Reading only", "Genesis 42–43", ""],
-    ["Reading only", "Genesis 44–45", ""],
-    ["Reading only", "1 Samuel 17", ""],
-    ["Final test week", "Unseen: 1 Samuel 3 or Genesis 24", ""],
+    ["Poetry: parallelism, gapping, poetic verbs", "Psalms 1, 23, 121", ""],
+    ["Poetry review: Psalm 51 and Isaiah 6", "Psalm 51, Isaiah 6", ""],
+    ["Prophets: Isaiah 40 and the Servant song", "Isaiah 40:1–11, 52:13–53:12", ""],
+    ["Final tests week", "Unseen: 1 Samuel 3 and Psalm 19", ""],
   ];
+  // From week 17, Tuesdays and Thursdays read the Hebrew New Testament instead.
+  const NT = {17: "John 1:1–18", 18: "Mark 1", 19: "Mark 2", 20: "Mark 4:1–20", 21: "Luke 15", 22: "Luke 2:1–20",
+    23: "John 3:1–21", 24: "Philippians 2:1–11", 25: "Romans 8:1–17", 26: "1 John 1"};
   const CHECKPOINTS = {
     4: "Letters from memory · Genesis 1:1–5 aloud under 3 min · 30 cards",
     8: "Parse 20 Qal cards · Genesis 1:1–13 in 30 min · 30 cards",
     13: "Parse 20 cards (units 06–13) · unseen Genesis 12:1–9 · 30 cards",
     17: "Stems of 30 verbs from Ruth · unseen Genesis 28:10–17 · 50 words",
     22: "Unseen Genesis 29:1–12 · parse its verbs · 50 cards",
-    26: "The target: unseen chapter, 15 verses in 30 min · 50 words",
+    26: "Unseen 1 Samuel 3: 15 verses in 30 min · unseen Psalm 19 · 50 words",
   };
 
   const iso = (d) =>
@@ -59,7 +63,8 @@
     if (days < 0) return { phase: "setup", today, days };
     if (dow === 0) return { phase: "rest", today };
     const week = Math.floor(days / 7) + 1;
-    const [grammar, reading, cards] = WEEKS[week - 1];
+    const [grammar, otReading, cards] = WEEKS[week - 1];
+    const reading = NT[week] && (dow === 2 || dow === 4) ? "NT: " + NT[week] : otReading;
     const weekStart = new Date(START.getTime());
     weekStart.setDate(START.getDate() + (week - 1) * 7);
     return {
@@ -148,6 +153,6 @@
     list.appendChild(row);
   }
 
-  window.HEBREW26 = { info, WEEKS, CHECKPOINTS };
+  window.HEBREW26 = { info, WEEKS, CHECKPOINTS, NT };
   window.renderHebrewGroup = renderHebrewGroup;
 })();
