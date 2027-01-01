@@ -9,7 +9,7 @@
 // return [] for both, which rendered a connection error over a real "No
 // open tasks" state. One-time fallback reads the old bare-array key.
 // 4.3.3 — shown on the date line so "which version am I on?" is answerable at a glance.
-const APP_BUILD = "v4.9.9";
+const APP_BUILD = "v4.9.10";
 const CACHE_KEY = "tasks-cache-v2";
 const LEGACY_CACHE_KEY = "tasks-cache-v1";
 const CFG_KEY = "tasks-cfg-v1";
@@ -1246,6 +1246,10 @@ function rerenderTasks(withFlip) {
   if (prev) playFlip(prev);
 }
 
+function tap(pattern = 12) {
+  try { navigator.vibrate?.(pattern); } catch {}
+}
+
 async function completeTask(task, rowEl, checkEl) {
   if (completing.has(task.id)) return;
   completing.add(task.id);
@@ -1265,6 +1269,7 @@ async function completeTask(task, rowEl, checkEl) {
       body: JSON.stringify({ status: "Done" }),
     });
     await fade;
+    tap(12);
     // BUG-02: same cache-update + full-render path addTask() uses, so
     // counts, date sections and the empty state stay current.
     setCache(getCache().filter((t) => t.id !== task.id));
@@ -1306,6 +1311,7 @@ async function addTask() {
       method: "POST",
       body: JSON.stringify(payload),
     });
+    tap(12);
     titleEl.value = "";
     const cached = [created, ...getCache()];
     setCache(cached);
@@ -1802,10 +1808,13 @@ async function fetchTasks() {
 document.getElementById("tasks-refresh")?.addEventListener("click", async (event) => {
   const button = event.currentTarget;
   if (button.dataset.action === "reconnect") { showSetup(); return; }
+  const statusEl = document.getElementById("tasks-sync-status");
+  if (statusEl) statusEl.textContent = "Pulling tasks from vault…";
   button.disabled = true;
   button.setAttribute("aria-busy", "true");
   try {
     const synced = await refreshTasks();
+    if (synced) tap([12, 35, 14]);
     showToast(synced ? "Tasks up to date" : "Couldn't refresh tasks · try again");
   } finally {
     button.disabled = false;
@@ -1846,6 +1855,7 @@ document.addEventListener("visibilitychange", () => {
   // 4.4 — the calendar tab refreshes itself on resume (its own 5-min throttle).
   if (getConfig() && activeTab === "calendar" && typeof NOTCH_CAL !== "undefined") NOTCH_CAL.refresh();
   if (getConfig() && activeTab === "journal" && typeof NOTCH_JOURNAL !== "undefined") NOTCH_JOURNAL.refresh();
+  if (activeTab === "nitro" && typeof NOTCH_NITRO !== "undefined") NOTCH_NITRO.render();
   const all = sortTasks(getCache());
 
   const concursusDateStale =
@@ -1887,7 +1897,7 @@ renderMandateRing = function () {
 // tab is recorded for the current session (sessionStorage, not localStorage
 // — a fresh app open should default back to Tasks).
 const TAB_SESSION_KEY = "app-tab-v1";
-const VALID_TABS = ["tasks", "calendar", "journal", "concursus"];
+const VALID_TABS = ["tasks", "calendar", "journal", "concursus", "nitro"];
 let activeTab = "tasks";
 
 function setActiveTab(tab) {
@@ -1897,6 +1907,7 @@ function setActiveTab(tab) {
   const ccEl = document.getElementById("concursus-view");
   const calEl = document.getElementById("calendar-view");
   const jnEl = document.getElementById("journal-view");
+  const ntEl = document.getElementById("nitro-view");
   const tabbarEl = document.getElementById("tabbar");
 
   tabbarEl.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -1910,14 +1921,17 @@ function setActiveTab(tab) {
   document.body.classList.toggle("calendar-active", tab === "calendar");
   // 4.6 — the journal has no capture bar either; same scrim rule.
   document.body.classList.toggle("journal-active", tab === "journal");
+  document.body.classList.toggle("nitro-active", tab === "nitro");
   appEl.style.display = tab === "tasks" ? "block" : "none";
   ccEl.style.display = tab === "concursus" ? "block" : "none";
   calEl.style.display = tab === "calendar" ? "block" : "none";
   jnEl.style.display = tab === "journal" ? "block" : "none";
+  if (ntEl) ntEl.style.display = tab === "nitro" ? "block" : "none";
 
   try { sessionStorage.setItem(TAB_SESSION_KEY, tab); } catch { /* non-fatal */ }
   // 4.6.1 — hand the pen back to the page when leaving the journal (Bigme fast ink).
   if (tab !== "journal" && typeof NOTCH_JOURNAL !== "undefined") NOTCH_JOURNAL.pause();
+  if (tab !== "nitro" && typeof NOTCH_NITRO !== "undefined") NOTCH_NITRO.pause();
 
   if (tab === "concursus") {
     CONCURSUS.init(ccEl); // idempotent — safe to call on every switch
@@ -1925,6 +1939,8 @@ function setActiveTab(tab) {
     NOTCH_CAL.init(calEl); // idempotent — re-renders from cache, refetches if stale
   } else if (tab === "journal") {
     NOTCH_JOURNAL.init(jnEl); // idempotent — renders from cache, syncs in the background
+  } else if (tab === "nitro") {
+    if (typeof NOTCH_NITRO !== "undefined") NOTCH_NITRO.init(ntEl);
   } else {
     // "Returning to Tasks triggers one Tasks render" (Phase 1 req 5) —
     // reuse the same cache-driven re-render the visibilitychange handler
@@ -2009,7 +2025,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && calSheet) { e.preventDefault(); NOTCH_CAL.closeSheet(); return; }
   if (typing || editingTask || calSheet) return;
 
-  const tabKeys = { "1": "tasks", "2": "calendar", "3": "journal", "4": "concursus" };
+  const tabKeys = { "1": "tasks", "2": "calendar", "3": "journal", "4": "concursus", "5": "nitro" };
   if (tabKeys[e.key]) { e.preventDefault(); setActiveTab(tabKeys[e.key]); return; }
   if (e.key === "n") {
     e.preventDefault();

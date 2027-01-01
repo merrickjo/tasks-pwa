@@ -542,6 +542,39 @@ async function listConcursus(env, from, to) {
   }
   return out;
 }
+
+function validateTraining(input) {
+  const days = input && input.days;
+  if (!days || typeof days !== "object" || Array.isArray(days)) throw validationError("days", "days must be an object");
+  const out = [];
+  for (const [date, d] of Object.entries(days).slice(0, 400)) {
+    if (!DATE_RE.test(date) || !d || typeof d !== "object") continue;
+    const at = typeof d.at === "string" && d.at ? d.at.slice(0, 40) : new Date().toISOString();
+    const clean = JSON.stringify(d);
+    if (clean.length > 16000) continue;
+    out.push([date, clean, at]);
+  }
+  return out;
+}
+async function upsertTraining(env, rows) {
+  if (!rows.length) return 0;
+  await env.DB.batch(rows.map((r) => env.DB.prepare(
+    `INSERT INTO training_days (date, data, at) VALUES (?1, ?2, ?3)
+     ON CONFLICT(date) DO UPDATE SET data = excluded.data, at = excluded.at
+     WHERE excluded.at > training_days.at`
+  ).bind(...r)));
+  return rows.length;
+}
+async function listTraining(env, from, to) {
+  const { results } = await env.DB.prepare(
+    `SELECT * FROM training_days WHERE date >= ?1 AND date <= ?2 ORDER BY date`
+  ).bind(from, to).all();
+  const out = {};
+  for (const r of results) {
+    try { out[r.date] = JSON.parse(r.data); } catch {}
+  }
+  return out;
+}
 // The Mac mirror's feed: every page touched since `since`, ink included.
 async function journalSince(env, since) {
   const { results } = await env.DB.prepare(
@@ -1085,6 +1118,18 @@ export async function handle(request, env) {
       const input = await readJson(request);
       if (input === undefined) return json({ error: "body must be valid JSON", field: "body" }, 400, env);
       try { return json({ ok: true, stored: await upsertConcursus(env, validateConcursus(input)) }, 200, env); }
+      catch (e) { if (e.isValidation) return json({ error: e.message, field: e.field }, 400, env); throw e; }
+    }
+    if (parts[0] === "api" && parts[1] === "training" && !parts[2] && request.method === "GET") {
+      let range;
+      try { range = plainRange(url); }
+      catch (e) { if (e.isValidation) return json({ error: e.message, field: e.field }, 400, env); throw e; }
+      return json({ days: await listTraining(env, range.from, range.to) }, 200, env);
+    }
+    if (parts[0] === "api" && parts[1] === "training" && !parts[2] && request.method === "PUT") {
+      const input = await readJson(request);
+      if (input === undefined) return json({ error: "body must be valid JSON", field: "body" }, 400, env);
+      try { return json({ ok: true, stored: await upsertTraining(env, validateTraining(input)) }, 200, env); }
       catch (e) { if (e.isValidation) return json({ error: e.message, field: e.field }, 400, env); throw e; }
     }
     if (parts[0] === "api" && parts[1] === "sync" && parts[2] === "journal" && !parts[3] && request.method === "GET") {

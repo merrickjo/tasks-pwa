@@ -214,3 +214,104 @@ html.gn-kbd .gn-scrim { display: none !important; }
 html.gn-kbd .gn-clear { padding-bottom: 16px !important; }
 
 @media print { .gn, .gn-scrim { display: none !important; } }
+
+/* ── static stage ticker (occupied time, e-ink safe: zero motion) ── */
+.ck-stage {
+  width: 100%;
+  max-width: 360px;
+  text-align: left;
+  color: inherit;
+  font-family: var(--ck-ui);
+}
+.ck-stage-k {
+  font-family: var(--ck-data);
+  font-weight: 500;
+  font-size: var(--ck-fs-label);
+  letter-spacing: var(--ck-track-label);
+  text-transform: uppercase;
+  opacity: .68;
+  margin: 0 0 var(--ck-s-1);
+}
+.ck-stage-title {
+  font-family: var(--ck-title);
+  font-weight: 600;
+  font-size: var(--ck-fs-section);
+  line-height: var(--ck-lh-tight);
+  margin: 0 0 var(--ck-s-3);
+  overflow-wrap: anywhere;
+}
+.ck-stage-now {
+  font-family: var(--ck-ui);
+  font-weight: 600;
+  font-size: var(--ck-fs-body);
+  line-height: 1.35;
+  margin: 0;
+}
+.ck-stage-detail {
+  font-family: var(--ck-data);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--ck-fs-meta);
+  line-height: 1.4;
+  opacity: .75;
+  margin: var(--ck-s-1) 0 0;
+  min-height: 1.4em;
+}
+.ck-stage-bar {
+  height: 6px;
+  margin: var(--ck-s-3) 0 0;
+  border: var(--ck-rule) solid currentColor;
+  border-radius: var(--ck-r-pill);
+  overflow: hidden;
+  background: transparent;
+}
+.ck-stage-bar > i {
+  display: block;
+  height: 100%;
+  background: currentColor;
+}
+.ck-stage-steps {
+  list-style: none;
+  margin: var(--ck-s-4) 0 0;
+  padding: var(--ck-s-3) 0 0;
+  border-top: var(--ck-rule) solid currentColor;
+  display: grid;
+  gap: var(--ck-s-2);
+}
+.ck-stage-step {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ck-s-2);
+  font-family: var(--ck-data);
+  font-size: var(--ck-fs-meta);
+  line-height: 1.35;
+}
+.ck-stage-step[data-state="pending"] { opacity: .45; }
+.ck-stage-step[data-state="done"] { opacity: .68; }
+.ck-stage-step[data-state="active"] { font-weight: 700; opacity: 1; }
+.ck-stage-mark {
+  flex: none;
+  width: 1.2em;
+  display: inline-block;
+  text-align: center;
+}
+.ck-stage-actions {
+  margin-top: var(--ck-s-4);
+}
+.ck-stage-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 var(--ck-s-4);
+  border: var(--ck-rule) solid currentColor;
+  border-radius: var(--ck-r-pill);
+  background: transparent;
+  color: inherit;
+  font-family: var(--ck-display);
+  font-weight: 600;
+  font-size: var(--ck-fs-meta);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.ck-stage-cancel:active { opacity: .65; }
