@@ -26,7 +26,7 @@ const CONCURSUS = (() => {
   const HISTORY_RETENTION_DAYS = 35; // rolling window; P2 UI reads the last 7
   const OLD_V1_KEY = "concursus-state-v1";
   const LEGACY_STATE_KEY = "concursus_state";
-  const NOVAXA_URL = "https://merrickjo.github.io/novaxa-fitness/";
+  const NOVAXA_URL = "#nitro";
   const DOMAIN_KEYS = ["intake", "synthesis", "exercise", "scripture", "family"];
 
   // ---------- Domain model v2 ----------
@@ -63,7 +63,7 @@ const CONCURSUS = (() => {
   // hard HR cap because badminton kept being mistaken for it.
   const EXERCISE = [
     { name: "Low Heart Zone 2", detail: "40 min continuous, HR held at 115–135 bpm and you can still speak full sentences (talk test wins over the number). Incline walk, bike or easy jog. Badminton never counts. Badminton-day floor: 20 min easy." },
-    { name: "Novaxa Session — 30 min", detail: "Generate today's session from Novaxa's recovery logic and complete 30 minutes. Day after badminton: cap at 3 rounds, RPE ≤7. Badminton-day floor: core finisher only.", href: NOVAXA_URL },
+    { name: "NITRO Session — 30 min", detail: "Generate today's session in NITRO and complete 30 minutes. Day after badminton: cap at 3 rounds, RPE ≤7. Badminton-day floor: 2 rounds or core finisher only.", href: NOVAXA_URL },
     { name: "Step 10K", detail: "10,000 steps, including a 10–15 min walk after each of the two biggest meals. Floor: 7,000 + one post-meal walk." },
   ];
 
@@ -1039,13 +1039,14 @@ const CONCURSUS = (() => {
       card.appendChild(el("div", "cc-card-name", m[key].name));
       card.appendChild(el("div", "cc-card-detail", m[key].detail));
       if (m[key].href) {
-        const a = document.createElement("a");
-        a.href = m[key].href;
-        a.target = "_blank";
-        a.rel = "noopener";
+        const a = document.createElement("button");
+        a.type = "button";
         a.className = "cc-card-link";
-        a.textContent = "Open Novaxa ↗";
-        a.addEventListener("click", (e) => e.stopPropagation());
+        a.textContent = "Open NITRO →";
+        a.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (typeof setActiveTab === "function") setActiveTab("nitro");
+        });
         card.appendChild(a);
       }
       card.addEventListener("click", () => toggleDomain(key));

@@ -87,3 +87,12 @@ CREATE TABLE IF NOT EXISTS projects (
   updated_at  TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_projects_status ON projects(status, next_due);
+
+-- training_days (v13, 1 Jan 2027) — daily 20-min movement, badminton sessions,
+-- post-badminton checklist, and NITRO circuit completions. Same last-write-wins
+-- pattern as concursus_days.
+CREATE TABLE IF NOT EXISTS training_days (
+  date TEXT PRIMARY KEY,
+  data TEXT NOT NULL,
+  at   TEXT NOT NULL
+);
