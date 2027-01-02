@@ -243,9 +243,12 @@
 // v64 -> v65: adding a task says why it failed (4.9.9).
 // v65 -> v66: merged NITRO (strength + 139 poses + Brthwrk + daily 20m &
 // badminton tracker) into Notch as the 5th tab (4.9.10: nitro.js, poses.js).
-// v66 -> v67: 4.10 Hebrew row. New file hebrew.js in SHELL; changed app.js,
+// v66 -> v67: uniform N-suite 24x24 (1.85 stroke) icons across Notch's
+// bottom nav bar (mobile icon-only, desktop icon+label) and topbar actions
+// (Refresh + Settings + Mode toggle). Synced carpe-kit.css v2.2.0.
+// v67 -> v68: 4.10 Hebrew row. New file hebrew.js in SHELL; changed app.js,
 // index.html, styles.css. Real bump.
-const CACHE_NAME = "tasks-shell-v67";
+const CACHE_NAME = "tasks-shell-v68";
 const SHELL = [
   "./",
   "./index.html",

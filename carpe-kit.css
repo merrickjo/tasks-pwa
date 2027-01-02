@@ -161,6 +161,24 @@
   -webkit-tap-highlight-color: transparent;
 }
 .gn-item svg { width: 20px; height: 20px; flex: none; }
+.ck-ico {
+  width: 20px;
+  height: 20px;
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+.gn-item[aria-current="page"] .ck-ico,
+.gn-item[aria-current="true"] .ck-ico,
+.gn-item[aria-selected="true"] .ck-ico,
+.gn-item[aria-pressed="true"] .ck-ico,
+.gn-item.is-active .ck-ico {
+  stroke-width: 2.15;
+}
+.gn--icons .gn-label { display: none; }
+@media (min-width: 900px) {
+  .gn--icons .gn-label { display: inline; }
+}
 
 /* active: any of the three conventions the apps already use */
 .gn-item[aria-current="page"],
