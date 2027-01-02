@@ -241,14 +241,12 @@
 // v62 -> v63: Narrowkind Iron & Patina light and dark themes (4.9.7).
 // v63 -> v64: completed tasks close their gap at once; sync failures say why (4.9.8).
 // v64 -> v65: adding a task says why it failed (4.9.9).
-// v65 -> v66: merged NITRO (strength + 139 poses + Brthwrk + daily 20m &
-// badminton tracker) into Notch as the 5th tab (4.9.10: nitro.js, poses.js).
-// v66 -> v67: uniform N-suite 24x24 (1.85 stroke) icons across Notch's
-// bottom nav bar (mobile icon-only, desktop icon+label) and topbar actions
-// (Refresh + Settings + Mode toggle). Synced carpe-kit.css v2.2.0.
-// v67 -> v68: 4.10 Hebrew row. New file hebrew.js in SHELL; changed app.js,
+// v67 -> v68: Nave-style stacked icon + text labels on mobile #tabbar
+// (.gn--icons, matching Nave UX), aligned Settings sunburst + Refresh two-arrow
+// icons across carpe-kit v2.2.1 and Notch.
+// v68 -> v69: 4.10 Hebrew row. New file hebrew.js in SHELL; changed app.js,
 // index.html, styles.css. Real bump.
-const CACHE_NAME = "tasks-shell-v68";
+const CACHE_NAME = "tasks-shell-v69";
 const SHELL = [
   "./",
   "./index.html",

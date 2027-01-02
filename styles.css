@@ -2650,19 +2650,33 @@ body.journal-active .bottom-scrim {
   height: calc(var(--nk-tabbar-inset) + var(--nk-tabbar-h) + var(--nk-tabbar-inset) + env(safe-area-inset-bottom) + 16px);
 }
 
-/* five icon tabs at 360px: uniform even grid, labels hidden on mobile via .gn--icons */
-.tabbar .gn-item { flex: 1 1 0; padding: 0 4px; }
+/* five Nave-style stacked icon+label tabs: all 5 fit cleanly at 360px */
+.tabbar.gn--icons { --gn-pad: 4px; --gn-gap: 2px; --gn-item-h: 50px; }
+.tabbar .gn-item { flex: 1 1 0; padding: 4px 2px; }
 .tabbar .tab-item-main {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 2px;
   min-width: 0;
+  max-width: 100%;
 }
-.tabbar.gn--icons .tab-label { display: none; }
+.tabbar.gn--icons .tab-label {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 @media (max-width: 420px) {
-  .tabbar { --gn-gap: 2px; }
-  .tabbar .gn-item { padding: 0 2px; }
+  .tabbar.gn--icons { --gn-inset: 8px; --gn-gap: 2px; }
+  .tabbar .gn-item { padding: 4px 1px; }
 }
 
 .cal-day-acts { display: flex; gap: var(--s-2); }
@@ -3027,15 +3041,27 @@ body.journal-active .bottom-scrim {
     border-radius: 0;
     background: var(--bg);
   }
+  .tabbar.gn--icons { --gn-item-h: 40px; }
   .tabbar .gn-item {
     flex: none;
+    flex-direction: row;
     justify-content: space-between;
     min-height: 40px;
     padding: 0 12px;
     border-radius: 8px;
     font-size: 12px;
   }
-  .tabbar.gn--icons .tab-label { display: inline; }
+  .tabbar .tab-item-main {
+    flex-direction: row;
+    gap: 10px;
+  }
+  .tabbar.gn--icons .tab-label {
+    display: inline;
+    font-family: var(--gn-font);
+    font-size: 12px;
+    letter-spacing: var(--gn-tracking);
+    text-transform: uppercase;
+  }
   .tabbar .gn-item::after {
     content: attr(data-key);
     font-family: var(--font-mono);

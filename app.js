@@ -84,7 +84,7 @@ const MODE_ICON_MOON = '<svg class="ck-ico" width="20" height="20" viewBox="0 0 
 // third crescent or sun variant: at 20px on this panel the three states
 // have to be separable by silhouette alone, same rule the Area marks follow.
 const MODE_ICON_EINK = '<svg class="ck-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"></path></svg>';
-const REFRESH_ICON = '<svg class="ck-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0 2 5.3M20 4v7h-7"/></svg>';
+const REFRESH_ICON = '<svg class="ck-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5M20 20v-4h-4"/></svg>';
 function modeIcon(eff) {
   return eff === "dark" ? MODE_ICON_MOON : eff === "light" ? MODE_ICON_SUN : MODE_ICON_EINK;
 }
