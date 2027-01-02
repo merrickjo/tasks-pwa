@@ -244,12 +244,15 @@
 // v67 -> v68: Nave-style stacked icon + text labels on mobile #tabbar
 // (.gn--icons, matching Nave UX), aligned Settings sunburst + Refresh two-arrow
 // icons across carpe-kit v2.2.1 and Notch.
-const CACHE_NAME = "tasks-shell-v68";
+// v68 -> v69: 4.10 Hebrew row. New file hebrew.js in SHELL; changed app.js,
+// index.html, styles.css. Real bump.
+const CACHE_NAME = "tasks-shell-v69";
 const SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./carpe-kit.css",
+  "./hebrew.js",
   "./app.js",
   "./concursus.js",
   "./calendar.js",
