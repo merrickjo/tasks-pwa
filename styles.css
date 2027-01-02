@@ -330,17 +330,38 @@ body {
   align-items: center;
   gap: var(--s-2);
 }
-.tasks-refresh {
-  min-height: 40px;
-  padding: 0 8px;
-  border: 1px solid var(--ink);
+.tasks-refresh,
+.tasks-settings {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
   border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.tasks-refresh svg,
+.tasks-settings svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.tasks-refresh.reconnect {
+  width: auto;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--ink);
   background: var(--bg);
   color: var(--ink);
   font: 12px var(--font-mono);
-  cursor: pointer;
 }
-.tasks-refresh:disabled { opacity: 0.5; cursor: wait; }
+.tasks-refresh:disabled { opacity: 0.45; cursor: wait; }
 .tasks-sync-status {
   margin: var(--s-1) 0 0;
   color: var(--ink-soft);
@@ -874,6 +895,12 @@ main {
   color: var(--bg);
   font-size: 15px;
   cursor: pointer;
+}
+.setup .setup-secondary {
+  margin-top: var(--s-2);
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--border);
 }
 
 /* --- edit sheet (backlog 1.6): tap a row body to reschedule/retag it.
@@ -2610,11 +2637,19 @@ body.journal-active .bottom-scrim {
   height: calc(var(--nk-tabbar-inset) + var(--nk-tabbar-h) + var(--nk-tabbar-inset) + env(safe-area-inset-bottom) + 16px);
 }
 
-/* five tabs at 360px: proportional flex-basis so short tabs (TASKS/NITRO) don't bloat to CONCURSUS width */
-.tabbar .gn-item { flex: 1 1 auto; padding: 0 6px; }
+/* five icon tabs at 360px: uniform even grid, labels hidden on mobile via .gn--icons */
+.tabbar .gn-item { flex: 1 1 0; padding: 0 4px; }
+.tabbar .tab-item-main {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+}
+.tabbar.gn--icons .tab-label { display: none; }
 @media (max-width: 420px) {
-  .tabbar { --gn-tracking: .02em; --gn-size: 10.5px; --gn-gap: 1px; }
-  .tabbar .gn-item { padding: 0 4px; }
+  .tabbar { --gn-gap: 2px; }
+  .tabbar .gn-item { padding: 0 2px; }
 }
 
 .cal-day-acts { display: flex; gap: var(--s-2); }
@@ -2987,6 +3022,7 @@ body.journal-active .bottom-scrim {
     border-radius: 8px;
     font-size: 12px;
   }
+  .tabbar.gn--icons .tab-label { display: inline; }
   .tabbar .gn-item::after {
     content: attr(data-key);
     font-family: var(--font-mono);

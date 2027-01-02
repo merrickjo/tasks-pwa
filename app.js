@@ -9,7 +9,7 @@
 // return [] for both, which rendered a connection error over a real "No
 // open tasks" state. One-time fallback reads the old bare-array key.
 // 4.3.3 — shown on the date line so "which version am I on?" is answerable at a glance.
-const APP_BUILD = "v4.9.10";
+const APP_BUILD = "v4.9.11";
 const CACHE_KEY = "tasks-cache-v2";
 const LEGACY_CACHE_KEY = "tasks-cache-v1";
 const CFG_KEY = "tasks-cfg-v1";
@@ -78,12 +78,13 @@ function applyTheme() {
 // the 3:1 UI-glyph bound, so no text fallback is needed. Icon mirrors the
 // prior text state (sun = cream/light active, moon = charcoal/dark
 // active), same click/storage contract as before.
-const MODE_ICON_SUN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><line x1="12" y1="2" x2="12" y2="4"></line><line x1="12" y1="20" x2="12" y2="22"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="2" y1="12" x2="4" y2="12"></line><line x1="20" y1="12" x2="22" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
-const MODE_ICON_MOON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+const MODE_ICON_SUN = '<svg class="ck-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M4.5 4.5l1.4 1.4M18.1 18.1l1.4 1.4M2.5 12h2M19.5 12h2M4.5 19.5l1.4-1.4M18.1 5.9l1.4-1.4"></path></svg>';
+const MODE_ICON_MOON = '<svg class="ck-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
 // 4.0: half-filled disc — the standard contrast glyph. Deliberately not a
 // third crescent or sun variant: at 20px on this panel the three states
 // have to be separable by silhouette alone, same rule the Area marks follow.
-const MODE_ICON_EINK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"></path></svg>';
+const MODE_ICON_EINK = '<svg class="ck-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"></path></svg>';
+const REFRESH_ICON = '<svg class="ck-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0 2 5.3M20 4v7h-7"/></svg>';
 function modeIcon(eff) {
   return eff === "dark" ? MODE_ICON_MOON : eff === "light" ? MODE_ICON_SUN : MODE_ICON_EINK;
 }
@@ -169,16 +170,22 @@ const completing = new Set();
 
 // --- setup flow ---
 function showSetup() {
-  // 4.9.8: reopened from "Reconnect", so prefill what's saved.
+  // 4.9.8: reopened from "Reconnect" or Settings, so prefill what's saved.
   const cfg = getConfig();
   if (cfg) {
     document.getElementById("cfg-url").value = cfg.url || "";
     document.getElementById("cfg-key").value = "";
   }
+  const cancelBtn = document.getElementById("cfg-cancel");
+  if (cancelBtn) cancelBtn.style.display = cfg && cfg.url && cfg.key ? "block" : "none";
   document.getElementById("tabbar").style.display = "none";
   document.getElementById("bottom-scrim").style.display = "none";
   document.getElementById("setup").style.display = "block";
   document.getElementById("app").style.display = "none";
+  for (const id of ["concursus-view", "calendar-view", "journal-view", "nitro-view"]) {
+    const viewEl = document.getElementById(id);
+    if (viewEl) viewEl.style.display = "none";
+  }
 }
 function showApp() {
   document.getElementById("setup").style.display = "none";
@@ -217,6 +224,13 @@ document.getElementById("cfg-save").addEventListener("click", () => {
   boot();
   initTabRouter();
 });
+
+document.getElementById("cfg-cancel")?.addEventListener("click", () => {
+  showApp();
+  if (typeof setActiveTab === "function") setActiveTab(activeTab);
+});
+
+document.getElementById("tasks-settings")?.addEventListener("click", showSetup);
 
 // --- date helpers ---
 // All date logic runs on the DEVICE LOCAL clock (Asia/Jakarta in practice).
@@ -1739,8 +1753,17 @@ function renderTaskSyncStatus(state) {
     // unreachable once connected. Offer it right where the failure shows.
     const reconnect = retry && lastSyncFailure.startsWith(KEY_REJECTED);
     button.dataset.action = reconnect ? "reconnect" : "refresh";
-    button.textContent = reconnect ? "Reconnect" : retry ? "Retry" : "Refresh";
-    button.setAttribute("aria-label", reconnect ? "Re-enter Worker URL and app key" : retry ? "Retry task sync" : "Refresh tasks");
+    button.classList.toggle("reconnect", reconnect);
+    if (reconnect) {
+      button.textContent = "Reconnect";
+    } else if (button.dataset.iconState !== "refresh") {
+      button.innerHTML = REFRESH_ICON;
+      button.dataset.iconState = "refresh";
+    }
+    if (reconnect) delete button.dataset.iconState;
+    const label = reconnect ? "Re-enter Worker URL and app key" : retry ? "Retry task sync" : "Refresh tasks";
+    button.setAttribute("aria-label", label);
+    button.title = reconnect ? "Reconnect" : retry ? "Retry sync" : "Refresh";
   }
 }
 
