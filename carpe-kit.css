@@ -175,9 +175,30 @@
 .gn-item.is-active .ck-ico {
   stroke-width: 2.15;
 }
-.gn--icons .gn-label { display: none; }
-@media (min-width: 900px) {
-  .gn--icons .gn-label { display: inline; }
+/* Nave-style stacked nav item (icon above short label, uniform across N-suite) */
+.gn--icons {
+  --gn-pad: 4px;
+  --gn-gap: 2px;
+  --gn-item-h: 50px;
+}
+.gn--icons .gn-item {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 2px;
+}
+.gn--icons .gn-label,
+.gn--icons .tab-label {
+  display: block;
+  font-family: var(--ck-ui);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* active: any of the three conventions the apps already use */
